@@ -14,13 +14,16 @@ services:
       - 443:443
       - 8080:8080 # Traefik dashboard port (disabled for security reasons)
     networks:
-      - proxy_network
+      proxy_network:
+        ipv4_address: 10.10.0.10
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ${TRAEFIK_HOST_DIR}/traefik.yaml:/traefik.yaml:ro
       # - ${TRAEFIK_HOST_DIR}/certs:/certs:ro
       - ${TRAEFIK_HOST_DIR}/dynamic:/dynamic:ro
       - ${TRAEFIK_HOST_DIR}/letsencrypt:/letsencrypt
+    command:
+      - "--entrypoints.websecure.transport.respondingtimeouts.readtimeout=0s"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.dashboard.rule=Host(`${DASHBOARD_URL:-traefik}.${DOMAIN}`)"
@@ -87,6 +90,10 @@ networks:
   proxy_network:
     name: proxy_network
     driver: bridge
+    ipam:
+      config:
+        - subnet: 10.10.0.0/16
+          gateway: 10.10.0.1
   # socket_proxy_network:
   #   name: socket_proxy_network
   #   driver: bridge
