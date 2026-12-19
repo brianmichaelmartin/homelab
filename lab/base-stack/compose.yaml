@@ -64,6 +64,37 @@ services:
       start_period: 5s
       start_interval: 5s
 #####################################################################################################
+  traefik-manager-agent:
+    profiles:
+      - traefik-agent
+    image: ghcr.io/chr0nzz/traefik-manager-agent:latest
+    restart: unless-stopped
+    networks:
+      - proxy_network
+    ports:
+      - "8090:8090"
+    environment:
+      - TZ=${TZ:-America/New_York}
+      - TMA_API_KEY=${TMA_API_KEY}
+      - TRAEFIK_API_URL=http://traefik.internal:8080
+      - STATIC_CONFIG_PATH=/app/traefik.yaml
+      - CONFIG_DIR=/app/config/dynamic
+      - ACME_JSON_PATH=/app/acme.json
+      - ACCESS_LOG_PATH=/app/logs/access.log
+      - RESTART_METHOD=proxy
+      - DOCKER_HOST=tcp://docker-socket-proxy:2375
+      # Optional - enable the CrowdSec tab for this server:
+      # - CROWDSEC_LAPI_URL=http://crowdsec:8080
+      # - CROWDSEC_API_KEY=your-bouncer-api-key
+      # - CROWDSEC_MACHINE_ID=traefik-manager
+      # - CROWDSEC_MACHINE_PASSWORD=your-machine-password
+    volumes:
+      - ${TRAEFIK_HOST_DIR}/letsencrypt/acme.json:/app/acme.json:ro          # Certs tab
+      # - ${TRAEFIK_HOST_DIR}/logs/access.log:/app/logs/access.log:ro  # Logs tab
+      - ${TRAEFIK_HOST_DIR}/traefik.yaml:/app/traefik.yaml          # Plugins + Static Config tab (read-write)
+      - ${TRAEFIK_HOST_DIR}/dynamic:/app/config/dynamic
+      - ${TRAEFIK_MANAGER_HOST_DIR}/config:/app/config
+      - ${TRAEFIK_MANAGER_HOST_DIR}/backups:/app/backups
 #####################################################################################################
 # Sanity check service to verify Traefik is working
   whoami:
