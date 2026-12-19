@@ -1,0 +1,92 @@
+services:
+#####################################################################################################
+  traefik:
+    profiles:
+      - default
+    image: traefik:latest
+    container_name: traefik
+    hostname: traefik.internal
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - 80:80
+      - 443:443
+      - 8080:8080 # Traefik dashboard port (disabled for security reasons)
+    networks:
+      - proxy_network
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${TRAEFIK_HOST_DIR}/traefik.yaml:/traefik.yaml:ro
+      # - ${TRAEFIK_HOST_DIR}/certs:/certs:ro
+      - ${TRAEFIK_HOST_DIR}/dynamic:/dynamic:ro
+      - ${TRAEFIK_HOST_DIR}/letsencrypt:/letsencrypt
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.dashboard.rule=Host(`${DASHBOARD_URL:-traefik}.${DOMAIN}`)"
+      - "traefik.http.routers.dashboard.entrypoints=websecure"
+      - "traefik.http.routers.dashboard.service=api@internal"
+      - "traefik.http.routers.dashboard.tls=true"
+      - "traefik.http.routers.dashboard.tls.certresolver=namecheap"
+      - "traefik.http.routers.dashboard.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.dashboard.tls.domains[0].sans=*.${DOMAIN}"
+    environment:
+      - NAMECHEAP_API_USER=${NAMECHEAP_API_USER}
+      - NAMECHEAP_API_KEY=${NAMECHEAP_API_KEY}
+    # Prevents disks from filling up by capping Docker logs
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+#####################################################################################################
+  dozzle-agent:
+    profiles:
+      - default
+    image: amir20/dozzle:latest
+    container_name: dozzle-agent
+    restart: unless-stopped
+    command: agent
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - proxy_network
+    ports:
+      - 7007:7007
+    healthcheck:
+      test: ["CMD", "/dozzle", "healthcheck"]
+      interval: 5s
+      retries: 5
+      start_period: 5s
+      start_interval: 5s
+#####################################################################################################
+#####################################################################################################
+# Sanity check service to verify Traefik is working
+  whoami:
+    profiles:
+      - dev
+    image: traefik/whoami
+    container_name: whoami
+    hostname: whoami.internal
+    restart: unless-stopped
+    # ports:
+    #   - 8000:80
+    networks:
+      - proxy_network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.whoami.rule=Host(`whoami.${DOMAIN}`)"
+      - "traefik.http.routers.whoami.entrypoints=websecure"
+      - "traefik.http.routers.whoami.tls=true"
+      - "traefik.http.routers.whoami.tls.certresolver=namecheap"
+      - "traefik.http.routers.whoami.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.whoami.tls.domains[0].sans=*.${DOMAIN}"
+
+networks:
+  proxy_network:
+    name: proxy_network
+    driver: bridge
+  # socket_proxy_network:
+  #   name: socket_proxy_network
+  #   driver: bridge
