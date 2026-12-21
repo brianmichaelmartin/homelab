@@ -1,0 +1,29 @@
+services:
+  seerr:
+    image: ghcr.io/hotio/seerr:latest
+    container_name: seerr
+    hostname: seerr.internal
+    restart: unless-stopped
+    networks:
+      - proxy_network
+    # ports:
+    #   - "${HOST_PORT:-5055}:5055"
+    volumes:
+      - ${STARR_HOST_DIR:-./config}/seerr:/config
+    environment:
+      PUID: ${STARR_PUID:-1000}
+      PGID: ${STARR_PGID:-1000}
+      TZ: ${TZ:-America/New_York}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.seerr.rule=Host(`seerr.${DOMAIN}`)"
+      - "traefik.http.routers.seerr.entrypoints=websecure"
+      - "traefik.http.routers.seerr.tls=true"
+      - "traefik.http.routers.seerr.tls.certresolver=namecheap"
+      - "traefik.http.routers.seerr.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.seerr.tls.domains[0].sans=*.${DOMAIN}"
+      - "traefik.http.services.seerr.loadbalancer.server.port=5055"
+networks:
+  proxy_network:
+    name: proxy_network
+    external: true
