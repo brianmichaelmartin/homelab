@@ -1,0 +1,160 @@
+services:
+  bazarr:
+    image: ghcr.io/hotio/bazarr:latest
+    container_name: bazarr
+    hostname: bazarr.internal
+    restart: unless-stopped
+    networks:
+      - proxy_network
+    # ports:
+    #   - "${HOST_PORT:-6767}:6767"
+    volumes:
+      - ${STARR_HOST_DIR:-./config}/arr/bazarr:/config
+      - ${MEDIA_HOST_DIR:-./data}:/data
+    environment:
+      PUID: ${STARR_PUID:-1000}
+      PGID: ${STARR_PGID:-1000}
+      TZ: ${TZ:-America/New_York}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.bazarr.rule=Host(`bazarr.${DOMAIN}`)"
+      - "traefik.http.routers.bazarr.entrypoints=websecure"
+      - "traefik.http.routers.bazarr.tls=true"
+      - "traefik.http.routers.bazarr.tls.certresolver=namecheap"
+      - "traefik.http.routers.bazarr.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.bazarr.tls.domains[0].sans=*.${DOMAIN}"
+      - "traefik.http.services.bazarr.loadbalancer.server.port=6767"
+      
+  sonarr:
+    image: ghcr.io/hotio/sonarr:latest
+    container_name: sonarr
+    hostname: sonarr.internal
+    restart: unless-stopped
+    networks:
+      - proxy_network
+    # ports:
+    #   - "${HOST_PORT:-8989}:8989"
+    environment:
+      PUID: ${STARR_PUID:-1000}
+      PGID: ${STARR_PGID:-1000}
+      TZ: ${TZ:-America/New_York}
+    volumes:
+      - ${STARR_HOST_DIR:-./config}/arr/sonarr:/config
+      - ${MEDIA_HOST_DIR:-./data}:/data
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.sonarr.rule=Host(`sonarr.${DOMAIN}`)"
+      - "traefik.http.routers.sonarr.entrypoints=websecure"
+      - "traefik.http.routers.sonarr.tls=true"
+      - "traefik.http.routers.sonarr.tls.certresolver=namecheap"
+      - "traefik.http.routers.sonarr.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.sonarr.tls.domains[0].sans=*.${DOMAIN}"
+      - "traefik.http.services.sonarr.loadbalancer.server.port=8989"
+  radarr:
+    image: ghcr.io/hotio/radarr:latest
+    container_name: radarr
+    hostname: radarr.internal
+    restart: unless-stopped
+    networks:
+      - proxy_network
+    # ports:
+    #   - "${HOST_PORT:-7878}:7878"
+    volumes:
+      - ${STARR_HOST_DIR:-./config}/arr/radarr:/config
+      - ${MEDIA_HOST_DIR:-./data}:/data
+    environment:
+      PUID: ${STARR_PUID:-1000}
+      PGID: ${STARR_PGID:-1000}
+      TZ: ${TZ:-America/New_York}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.radarr.rule=Host(`radarr.${DOMAIN}`)"
+      - "traefik.http.routers.radarr.entrypoints=websecure"
+      - "traefik.http.routers.radarr.tls=true"
+      - "traefik.http.routers.radarr.tls.certresolver=namecheap"
+      - "traefik.http.routers.radarr.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.radarr.tls.domains[0].sans=*.${DOMAIN}"
+      - "traefik.http.services.radarr.loadbalancer.server.port=7878"
+      
+  prowlarr:
+    image: ghcr.io/hotio/prowlarr:latest
+    container_name: prowlarr
+    hostname: prowlarr.internal
+    restart: unless-stopped
+    networks:
+      - proxy_network
+    # ports:
+    #   - "${HOST_PORT:-9696}:9696"
+    volumes:
+      - ${STARR_HOST_DIR:-./config}/arr/prowlarr:/config
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.prowlarr.rule=Host(`prowlarr.${DOMAIN}`)"
+      - "traefik.http.routers.prowlarr.entrypoints=websecure"
+      - "traefik.http.routers.prowlarr.tls=true"
+      - "traefik.http.routers.prowlarr.tls.certresolver=namecheap"
+      - "traefik.http.routers.prowlarr.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.prowlarr.tls.domains[0].sans=*.${DOMAIN}"
+      - "traefik.http.services.prowlarr.loadbalancer.server.port=9696"
+    environment:
+      PUID: ${STARR_PUID:-1000}
+      PGID: ${STARR_PGID:-1000}
+      TZ: ${TZ:-America/New_York}
+      
+  cleanuparr:
+    image: ghcr.io/cleanuparr/cleanuparr:latest
+    container_name: cleanuparr
+    hostname: cleanuparr.internal
+    restart: unless-stopped
+    networks:
+      - proxy_network
+    # ports:
+    #   - "11011:11011"
+    volumes:
+      - ${STARR_HOST_DIR:-./config}/arr/cleanuparr:/config
+      # Mount your downloads directory if needed
+      - ${MEDIA_HOST_DIR:-./downloads}:/data
+    environment:
+      PORT: 11011
+      BASE_PATH: 
+      PUID: ${STARR_PUID:-1000}
+      PGID: ${STARR_PGID:-1000}
+      # UMASK: 022
+      TZ: ${TZ:-America/New_York}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.cleanuparr.rule=Host(`cleanuparr.${DOMAIN}`)"
+      - "traefik.http.routers.cleanuparr.entrypoints=websecure"
+      - "traefik.http.routers.cleanuparr.tls=true"
+      - "traefik.http.routers.cleanuparr.tls.certresolver=namecheap"
+      - "traefik.http.routers.cleanuparr.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.cleanuparr.tls.domains[0].sans=*.${DOMAIN}"
+      - "traefik.http.services.cleanuparr.loadbalancer.server.port=11011"
+    # Health check configuration
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11011/health"]
+      interval: 30s        # Check every 30 seconds
+      timeout: 10s         # Allow up to 10 seconds for response
+      start_period: 30s    # Wait 30 seconds before first check
+      retries: 3           # Mark unhealthy after 3 consecutive failures
+    
+  flaresolverr:
+    # DockerHub mirror flaresolverr/flaresolverr:latest
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    hostname: flaresolverr.internal
+    restart: unless-stopped 
+    # ports:
+    #   - "${PORT:-8191}:8191"
+    networks:
+      - proxy_network
+    environment:
+      - TZ=${TZ:-Etc/UTC}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_HTML=${LOG_HTML:-false}
+      - CAPTCHA_SOLVER=${CAPTCHA_SOLVER:-none}
+      
+networks:
+  proxy_network:
+    name: proxy_network
+    external: true
