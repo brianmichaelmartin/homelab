@@ -1,0 +1,27 @@
+services:
+  notifiarr:
+    image: golift/notifiarr:latest
+    container_name: notifiarr
+    hostname: notifiarr.internal
+    restart: unless-stopped
+    # ports:
+    #   - "5454:5454"
+    networks:
+      - proxy_network
+    volumes:
+      - ${STARR_HOST_DIR:-./config}/notifiarr:/config
+      - /var/run/utmp:/var/run/utmp:ro
+      - /etc/machine-id:/etc/machine-id:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.notifiarr.rule=Host(`notifiarr.${DOMAIN}`)"
+      - "traefik.http.routers.notifiarr.entrypoints=websecure"
+      - "traefik.http.routers.notifiarr.tls=true"
+      - "traefik.http.routers.notifiarr.tls.certresolver=namecheap"
+      - "traefik.http.routers.notifiarr.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.notifiarr.tls.domains[0].sans=*.${DOMAIN}"
+      - "traefik.http.services.notifiarr.loadbalancer.server.port=5454"
+networks:
+  proxy_network:
+    name: proxy_network
+    external: true
