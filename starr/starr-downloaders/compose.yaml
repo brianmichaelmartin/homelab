@@ -1,0 +1,137 @@
+services:
+  qbt:
+    image: ghcr.io/hotio/qbittorrent:latest
+    container_name: qbittorrent
+    hostname: qbt.internal
+    restart: unless-stopped
+    networks:
+      - proxy_network
+    # ports: 
+    #   - 8211:8211
+    volumes:
+      - ${STARR_HOST_DIR:-./config}/qbt:/config
+      - ${MEDIA_HOST_DIR:-./data}:/data
+    environment:
+      PUID: ${STARR_PUID:-1000}
+      PGID: ${STARR_PGID:-1000}
+      TZ: ${TZ:-America/New_York}
+      WEBUI_PORTS: 8211/tcp 
+      ### VPN Settings ###
+      VPN_ENABLED: true 
+      VPN_CONF: ${QBT_VPN_CONF:-wg0}
+      VPN_PROVIDER: proton 
+      # VPN_LAN_NETWORK: 192.168.1.0/24
+      VPN_LAN_LEAK_ENABLED: false 
+      # VPN_EXPOSE_PORTS_ON_LAN 
+      VPN_AUTO_PORT_FORWARD: true
+      # VPN_PORT_REDIRECTS: 42870/tcp
+      VPN_HEALTHCHECK_ENABLED: false
+      VPN_NAMESERVERS: wg
+      # VPN_INTERFACE_PREFIXES 
+      PRIVOXY_ENABLED: false 
+      UNBOUND_ENABLED: false 
+      # UNBOUND_NAMESERVERS 
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.qbt.rule=Host(`qbt.${DOMAIN}`)"
+      - "traefik.http.routers.qbt.entrypoints=websecure"
+      - "traefik.http.routers.qbt.tls=true"
+      - "traefik.http.routers.qbt.tls.certresolver=namecheap"
+      - "traefik.http.routers.qbt.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.qbt.tls.domains[0].sans=*.${DOMAIN}"
+      - "traefik.http.services.qbt.loadbalancer.server.port=8211"
+    cap_add:
+      - NET_ADMIN
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://127.0.0.1:8211/api/v2/sync/maindata | grep -qv '\"dht_nodes\":0'"]
+      interval: 1m
+      timeout: 10s
+      retries: 5
+      start_period: 1m
+      
+  qui:
+    image: ghcr.io/hotio/qui:latest
+    container_name: qui
+    hostname: qui.internal
+    restart: unless-stopped
+    networks:
+      - proxy_network
+    # ports:
+    #   - 7476:7476
+    volumes:
+      - ${STARR_HOST_DIR:-./config}/qui:/config
+      - ${MEDIA_HOST_DIR:-./data}:/data
+    environment:
+      PUID: ${STARR_PUID:-1000}
+      PGID: ${STARR_PGID:-1000}
+      TZ: ${TZ:-America/New_York}
+      WEBUI_PORTS: 7476/tcp 
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.qui.rule=Host(`qui.${DOMAIN}`)"
+      - "traefik.http.routers.qui.entrypoints=websecure"
+      - "traefik.http.routers.qui.tls=true"
+      - "traefik.http.routers.qui.tls.certresolver=namecheap"
+      - "traefik.http.routers.qui.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.qui.tls.domains[0].sans=*.${DOMAIN}"
+      - "traefik.http.services.qui.loadbalancer.server.port=7476"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7476/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+  sabnzbd:
+    image: ghcr.io/hotio/sabnzbd:latest
+    container_name: sabnzbd
+    hostname: sab.internal
+    restart: unless-stopped
+    networks:
+      - proxy_network
+    # ports:
+    #   - 8080:8080
+    volumes:
+      - ${STARR_HOST_DIR:-./config}/sab:/config
+      - ${MEDIA_HOST_DIR:-./data}:/data
+    environment:
+      PUID: ${STARR_PUID:-1000}
+      PGID: ${STARR_PGID:-1000}
+      TZ: ${TZ:-America/New_York}
+      ### VPN Settings ###
+      VPN_ENABLED: true 
+      VPN_CONF: ${SAB_VPN_CONF:-wg1}
+      VPN_PROVIDER: proton 
+      # VPN_LAN_NETWORK: 192.168.1.0/24
+      VPN_LAN_LEAK_ENABLED: false 
+      # VPN_EXPOSE_PORTS_ON_LAN 
+      VPN_AUTO_PORT_FORWARD: false
+      # VPN_PORT_REDIRECTS: 42870/tcp
+      VPN_HEALTHCHECK_ENABLED: false
+      VPN_NAMESERVERS: wg
+      # VPN_INTERFACE_PREFIXES 
+      PRIVOXY_ENABLED: false 
+      UNBOUND_ENABLED: false 
+      # UNBOUND_NAMESERVERS
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.sabnzbd.rule=Host(`sab.${DOMAIN}`)"
+      - "traefik.http.routers.sabnzbd.entrypoints=websecure"
+      - "traefik.http.routers.sabnzbd.tls=true"
+      - "traefik.http.routers.sabnzbd.tls.certresolver=namecheap"
+      - "traefik.http.routers.sabnzbd.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.sabnzbd.tls.domains[0].sans=*.${DOMAIN}"
+      - "traefik.http.services.sabnzbd.loadbalancer.server.port=8080"
+    cap_add:
+      - NET_ADMIN
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api?mode=version&apikey=${SABNZBD_API_KEY}"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+      
+networks:
+  proxy_network:
+    name: proxy_network
+    driver: bridge
+    external: true
