@@ -1,0 +1,34 @@
+#---------------------------------------------------------------------#
+#     Homarr - A simple, yet powerful dashboard for your server.      #
+#---------------------------------------------------------------------#
+services:
+  homarr:
+    image: ghcr.io/homarr-labs/homarr:latest
+    container_name: homarr
+    hostname: homarr.internal
+    restart: unless-stopped
+    # ports:
+    #   - '7575:7575'
+    networks:
+      - proxy_network
+    volumes:
+      # - /var/run/docker.sock:/var/run/docker.sock # Optional, only if you want docker integration
+      - ${ROOT_HOST_DIR}/homarr:/appdata
+    environment:
+      - SECRET_ENCRYPTION_KEY=${HOMARR_SECRET_ENCRYPTION_KEY}
+      - HOMARR_WEBSITE_URL=https://homarr.${DOMAIN}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.homarr.rule=Host(`homarr.${DOMAIN}`)
+      - traefik.http.routers.homarr.entrypoints=websecure
+      - traefik.http.routers.homarr.tls=true
+      - traefik.http.routers.homarr.tls.certresolver=namecheap
+      - traefik.http.routers.homarr.tls.domains[0].main=${DOMAIN}
+      - traefik.http.routers.homarr.tls.domains[0].sans=*.${DOMAIN}
+      - traefik.http.services.homarr.loadbalancer.server.port=7575
+#####################################################################################################
+networks:
+  proxy_network:
+    name: proxy_network
+    external: true
+#####################################################################################################
