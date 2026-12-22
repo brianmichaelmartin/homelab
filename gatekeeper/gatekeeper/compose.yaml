@@ -135,7 +135,7 @@ services:
       - TRAEFIK_API_URL=http://traefik:8080
       
       - STATIC_CONFIG_PATH=/app/traefik.yaml
-      - CONFIG_DIR=/app/dynamic
+      - CONFIG_DIR=/app/config/dynamic
       - ACME_JSON_PATH=/app/acme.json
       # - ACCESS_LOG_PATH=/app/logs/access.log
       - RESTART_METHOD=proxy
