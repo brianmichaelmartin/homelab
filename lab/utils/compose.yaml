@@ -1,0 +1,56 @@
+services:
+#####################################################################################################
+  cyber-chef:
+    image: mpepping/cyberchef:latest
+    container_name: cyber-chef
+    hostname: cyber-chef.internal
+    restart: unless-stopped
+    # ports:
+    #   - 8001:8000
+    networks:
+      - proxy_network
+    labels:
+      ### Homepage ###
+      # - homepage.group=Utilities
+      # - homepage.name=CyberChef
+      # - homepage.href=http://cyberchef.bmar.me
+      # - homepage.icon=/icons/cyberchef.svg
+      # - homepage.description=The Cyber Swiss Army Knife - a web app for encryption, encoding, compression and data analysis
+      - traefik.enable=true
+      - traefik.http.routers.cyberchef.rule=Host(`cyberchef.${DOMAIN}`)
+      - traefik.http.routers.cyberchef.entrypoints=websecure
+      - traefik.http.routers.cyberchef.tls=true
+      - traefik.http.routers.cyberchef.tls.certresolver=namecheap
+      - traefik.http.routers.cyberchef.tls.domains[0].main=${DOMAIN}
+      - traefik.http.routers.cyberchef.tls.domains[0].sans=*.${DOMAIN}
+      - traefik.http.services.cyberchef.loadbalancer.server.port=8000
+#####################################################################################################
+  13ft:
+    image: ghcr.io/wasi-master/13ft:latest
+    container_name: 13ft
+    hostname: 13ft.internal
+    restart: unless-stopped
+    # ports:
+      # - 5001:5000
+    networks:
+      - proxy_network
+    labels:
+      ### Homepage ###
+      # - homepage.group=Utilities
+      # - homepage.name=13FT
+      # - homepage.href=http://13ft.bmar.me
+      # - homepage.icon=/icons/13ft.svg
+      # - homepage.description=13FT - Bypass paywalls (in theory)
+      - traefik.enable=true
+      - traefik.http.routers._13ft.rule=Host(`13ft.${DOMAIN}`)
+      - traefik.http.routers._13ft.entrypoints=websecure
+      - traefik.http.routers._13ft.tls=true
+      - traefik.http.routers._13ft.tls.certresolver=namecheap
+      - traefik.http.routers._13ft.tls.domains[0].main=${DOMAIN}
+      - traefik.http.routers._13ft.tls.domains[0].sans=*.${DOMAIN}
+      - traefik.http.services._13ft.loadbalancer.server.port=5000
+#####################################################################################################
+networks:
+  proxy_network:
+    name: proxy_network
+    external: true
