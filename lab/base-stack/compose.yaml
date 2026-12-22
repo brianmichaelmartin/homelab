@@ -68,6 +68,7 @@ services:
     profiles:
       - traefik-agent
     image: ghcr.io/chr0nzz/traefik-manager-agent:latest
+    container_name: traefik-manager-agent
     restart: unless-stopped
     networks:
       - proxy_network
