@@ -1,0 +1,219 @@
+services:
+#####################################################################################################
+  traefik:
+    profiles:
+      - default
+    image: traefik:latest
+    container_name: traefik
+    hostname: traefik.internal
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - 80:80
+      - 443:443
+      # - 8080:8080 # Traefik dashboard port (disabled for security reasons)
+    networks:
+      proxy_network:
+        ipv4_address: 10.10.0.10
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${TRAEFIK_HOST_DIR}/traefik.yaml:/traefik.yaml:ro
+      # - ${TRAEFIK_HOST_DIR}/certs:/certs:ro
+      - ${TRAEFIK_HOST_DIR}/dynamic:/dynamic:ro
+      - ${TRAEFIK_HOST_DIR}/letsencrypt:/letsencrypt
+    environment:
+      - NAMECHEAP_API_USER=${NAMECHEAP_API_USER}
+      - NAMECHEAP_API_KEY=${NAMECHEAP_API_KEY}
+    labels:
+      # Inherited Labels from base/docker-compose.yaml
+      - "traefik.enable=true"
+      - "traefik.http.routers.dashboard.rule=Host(`${DASHBOARD_URL:-traefik}.${DOMAIN}`)"
+      - "traefik.http.routers.dashboard.entrypoints=websecure"
+      - "traefik.http.routers.dashboard.service=api@internal"
+      - "traefik.http.routers.dashboard.tls=true"
+      - "traefik.http.routers.dashboard.tls.certresolver=namecheap"
+      - "traefik.http.routers.dashboard.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.dashboard.tls.domains[0].sans=*.${DOMAIN}"
+      # Additional Labels
+      - "traefik.http.routers.dashboard.middlewares=crowdsec@file,dashboard-mw"
+      - "traefik.http.middlewares.dashboard-mw.ipallowlist.sourcerange=${GATEKEEPER_IP_ALLOWLIST:-127.0.0.1/24}"
+      - "traefik.http.middlewares.dashboard-mw.ipallowlist.rejectstatuscode=404"
+    # Prevents disks from filling up by capping Docker logs
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+#####################################################################################################
+  dozzle-agent:
+    profiles:
+      - default
+    image: amir20/dozzle:latest
+    container_name: dozzle-agent
+    restart: unless-stopped
+    command: agent
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - proxy_network
+    ports:
+      - 7007:7007
+    healthcheck:
+      test: ["CMD", "/dozzle", "healthcheck"]
+      interval: 5s
+      retries: 5
+      start_period: 5s
+      start_interval: 5s
+#####################################################################################################
+  # Socket Proxy service
+  docker-socket-proxy:
+    image: lscr.io/linuxserver/socket-proxy:latest 
+    container_name: docker-socket-proxy
+    hostname: docker-socket-proxy.internal
+    restart: unless-stopped
+    privileged: false
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - socket_proxy_network
+    # ports:
+    #   - 2375:2375
+    environment:
+      - CHROOT=true
+      - USER=haproxy
+      - GROUP=haproxy
+      - LOG_LEVEL=notice # debug,info,notice,warning,err,crit,alert,emerg (default=info)
+      ## Variables match the URL prefix (i.e. AUTH blocks access to /auth/* parts of the API, etc.).
+      # 0 to revoke access.
+      # 1 to grant access.
+      ## Granted by Default
+      - EVENTS=${EVENTS:-0}
+      - PING=${PING:-0}
+      - VERSION=${VERSION:-0}
+      ## Revoked by Default
+      # Security critical
+      - AUTH=${AUTH:-0}
+      - SECRETS=${SECRETS:-0}
+      - POST=${POST:-0}
+      # Not always needed
+      - ALLOW_START=${ALLOW_START:-0}
+      - ALLOW_STOP=${ALLOW_STOP:-0}
+      - ALLOW_RESTARTS=${ALLOW_RESTARTS:-0}
+      - BUILD=${BUILD:-0}
+      - COMMIT=${COMMIT:-0}
+      - CONFIGS=${CONFIGS:-0}
+      - CONTAINERS=${CONTAINERS:-0}
+      - DISTRIBUTION=${DISTRIBUTION:-0}
+      - EXEC=${EXEC:-0}
+      - IMAGES=${IMAGES:-0}
+      - INFO=${INFO:-0}
+      - NETWORKS=${NETWORKS:-0}
+      - NODES=${NODES:-0}
+      - PLUGINS=${PLUGINS:-0}
+      - SERVICES=${SERVICES:-0}
+      - SESSION=${SESSION:-0}
+      - SWARM=${SWARM:-0}
+      - SYSTEM=${SYSTEM:-0}
+      - TASKS=${TASKS:-0}
+      - VOLUMES=${VOLUMES:-0}
+#####################################################################################################
+  traefik-manager-agent:
+    profiles:
+      - traefik-agent
+    container_name: traefik-manager-agent
+    image: ghcr.io/chr0nzz/traefik-manager-agent:latest
+    restart: unless-stopped
+    networks:
+      - proxy_network
+      - socket_proxy_network
+    ports:
+      - "8090:8090"
+    environment:
+      - TZ=${TZ:-America/New_York}
+      - TMA_API_KEY=${TMA_API_KEY}
+      - TRAEFIK_API_URL=http://traefik:8080
+      
+      - STATIC_CONFIG_PATH=/app/traefik.yaml
+      - CONFIG_DIR=/app/dynamic
+      - ACME_JSON_PATH=/app/acme.json
+      # - ACCESS_LOG_PATH=/app/logs/access.log
+      - RESTART_METHOD=proxy
+      - DOCKER_HOST=tcp://docker-socket-proxy:2375
+      # Optional - enable the CrowdSec tab for this server:
+      - CROWDSEC_LAPI_URL=${CROWDSEC_LAPI_URL}
+      - CROWDSEC_API_KEY=${CROWDSEC_API_KEY}
+      - CROWDSEC_MACHINE_ID=${CROWDSEC_MACHINE_ID}
+      - CROWDSEC_MACHINE_PASSWORD=${CROWDSEC_MACHINE_PASSWORD}
+    volumes:
+      - ${TRAEFIK_HOST_DIR}/letsencrypt/acme.json:/app/acme.json:ro          # Certs tab
+      # - ${TRAEFIK_HOST_DIR}:/app/traefik  # Docker Compose tab
+      # - ${TRAEFIK_HOST_DIR}/logs/access.log:/app/logs/access.log:ro  # Logs tab
+      - ${TRAEFIK_HOST_DIR}/traefik.yaml:/app/traefik.yaml          # Plugins + Static Config tab (read-write)
+      - ${TRAEFIK_HOST_DIR}/dynamic:/app/config/dynamic
+      - ${TRAEFIK_MANAGER_HOST_DIR}/config:/app/config
+      - ${TRAEFIK_MANAGER_HOST_DIR}/backups:/app/backups
+#####################################################################################################
+  crowdsec:
+    profiles:
+      - crowdsec
+    image: crowdsecurity/crowdsec:latest
+    container_name: crowdsec
+    restart: unless-stopped
+    networks:
+      - proxy_network
+      - socket_proxy_network
+    ports:
+      - 8080:8080
+      # - 10.101.7.201:8080:8080
+      # - 10.101.7.202:8080:8080
+      # - 127.0.0.1:8080:8080
+      - 127.0.0.1:7422:7422
+    environment:
+      COLLECTIONS: ${CROWDSEC_COLLECTIONS}
+      # DOCKER_HOST: "tcp://docker-socket-proxy.internal:2375"
+      USE_WAL: true
+      TZ: ${TZ:-America/New_York}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${CROWDSEC_HOST_DIR:-/opt}/crowdsec-db:/var/lib/crowdsec/data/
+      - ${CROWDSEC_HOST_DIR:-/opt}/crowdsec-config:/etc/crowdsec/
+      # - ${CROWDSEC_HOST_DIR:-/opt}/npmplus/nginx/logs:/opt/npmplus/nginx/logs:ro
+    healthcheck:
+      test: ["CMD", "cscli", "version"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+#####################################################################################################
+# Sanity check service to verify Traefik is working
+  whoami:
+    profiles:
+      - dev
+    image: traefik/whoami
+    container_name: whoami
+    hostname: whoami.internal
+    restart: unless-stopped
+    # ports:
+    #   - 8000:80
+    networks:
+      - proxy_network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.whoami.rule=Host(`whoami.${DOMAIN}`)"
+      - "traefik.http.routers.whoami.entrypoints=websecure"
+      - "traefik.http.routers.whoami.tls=true"
+      - "traefik.http.routers.whoami.tls.certresolver=namecheap"
+      - "traefik.http.routers.whoami.tls.domains[0].main=${DOMAIN}"
+      - "traefik.http.routers.whoami.tls.domains[0].sans=*.${DOMAIN}"
+
+networks:
+  proxy_network:
+    name: proxy_network
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.10.0.0/16
+          gateway: 10.10.0.1
+  socket_proxy_network:
+    name: socket_proxy_network
+    driver: bridge
