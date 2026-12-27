@@ -24,7 +24,6 @@ services:
       - ${TRAEFIK_HOST_DIR}/letsencrypt:/letsencrypt
     command:
       - "--entrypoints.websecure.transport.respondingtimeouts.readtimeout=0s"
-      - "--ping=true"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.dashboard.rule=Host(`${DASHBOARD_URL:-traefik}.${DOMAIN}`)"
