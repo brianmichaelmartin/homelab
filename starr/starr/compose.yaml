@@ -111,7 +111,12 @@ services:
       PUID: ${STARR_PUID:-1000}
       PGID: ${STARR_PGID:-1000}
       TZ: ${TZ:-America/New_York}
-      
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail http://localhost:9696/ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
   cleanuparr:
     image: ghcr.io/cleanuparr/cleanuparr:latest
     container_name: cleanuparr
