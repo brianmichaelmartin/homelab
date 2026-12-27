@@ -138,9 +138,9 @@ services:
       start_period: 30s    # Wait 30 seconds before first check
       retries: 3           # Mark unhealthy after 3 consecutive failures
     
-  flaresolverr:
     # DockerHub mirror flaresolverr/flaresolverr:latest
-    image: ghcr.io/flaresolverr/flaresolverr:latest
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest-patched
     container_name: flaresolverr
     hostname: flaresolverr.internal
     restart: unless-stopped 
