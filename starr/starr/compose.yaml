@@ -50,6 +50,12 @@ services:
       - "traefik.http.routers.sonarr.tls.domains[0].main=${DOMAIN}"
       - "traefik.http.routers.sonarr.tls.domains[0].sans=*.${DOMAIN}"
       - "traefik.http.services.sonarr.loadbalancer.server.port=8989"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8989/ping?apikey=${SONARR_API_KEY} || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
   radarr:
     image: ghcr.io/hotio/radarr:latest
     container_name: radarr
