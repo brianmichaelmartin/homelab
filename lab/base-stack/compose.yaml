@@ -24,6 +24,7 @@ services:
       - ${TRAEFIK_HOST_DIR}/letsencrypt:/letsencrypt
     command:
       - "--entrypoints.websecure.transport.respondingtimeouts.readtimeout=0s"
+      - "--ping=true"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.dashboard.rule=Host(`${DASHBOARD_URL:-traefik}.${DOMAIN}`)"
@@ -42,12 +43,12 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-    healthcheck:
-      test: ["CMD", "traefik", "healthcheck", "--ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 5s
+    # healthcheck:
+    #   test: ["CMD", "traefik", "healthcheck", "--ping"]
+    #   interval: 10s
+    #   timeout: 5s
+    #   retries: 3
+    #   start_period: 5s
 
 #####################################################################################################
   dozzle-agent:
