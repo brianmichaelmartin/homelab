@@ -123,7 +123,7 @@ services:
       retries: 3
       start_period: 30s
   cleanuparr:
-    image: ghcr.io/cleanuparr/cleanuparr:latest
+    image: ghcr.io/cleanuparr/cleanuparr:latest-patched
     container_name: cleanuparr
     hostname: cleanuparr.internal
     restart: unless-stopped
