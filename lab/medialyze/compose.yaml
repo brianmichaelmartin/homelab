@@ -1,6 +1,6 @@
 services:
   medialyze:
-    image: ghcr.io/frederikemmer/medialyze:latest
+    image: ghcr.io/frederikemmer/medialyze:latest-patched
     container_name: medialyze
     hostname: medialyze.internal
     restart: unless-stopped
