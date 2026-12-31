@@ -26,7 +26,7 @@ services:
       - traefik.http.services.cyberchef.loadbalancer.server.port=8000
 #####################################################################################################
   13ft:
-    image: ghcr.io/wasi-master/13ft:latest
+    image: ghcr.io/wasi-master/13ft:latest-patched
     container_name: 13ft
     hostname: 13ft.internal
     restart: unless-stopped
