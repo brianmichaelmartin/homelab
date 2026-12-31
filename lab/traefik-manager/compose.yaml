@@ -1,6 +1,6 @@
 services:
   traefik-manager:
-    image: ghcr.io/chr0nzz/traefik-manager:latest
+    image: ghcr.io/chr0nzz/traefik-manager:latest-patched
     container_name: traefik-manager
     hostname: traefik-manager.internal
     restart: unless-stopped
