@@ -161,7 +161,7 @@ services:
     
     # DockerHub mirror flaresolverr/flaresolverr:latest
   flaresolverr:
-    image: ghcr.io/flaresolverr/flaresolverr:latest
+    image: ghcr.io/flaresolverr/flaresolverr:latest-patched
     container_name: flaresolverr
     hostname: flaresolverr.internal
     restart: unless-stopped 
